@@ -24,9 +24,15 @@ export class WeatherProviderService {
     private getVisualCrossingData$ = (address: string) => this.#api.getvisualcrossingdata(address);
 
 
-    save = async (weather: WeatherDataModel, cardId: number) => {
-      await firstValueFrom(this.save$(weather, cardId));
-      this.refresh();
+    save = async (weather: WeatherDataModel, cardId: number): Promise<boolean> => {
+      try {
+        await firstValueFrom(this.save$(weather, cardId));
+        return true;
+      } catch {
+        return false;
+      } finally {
+        this.refresh();
+      }
     }
 
 

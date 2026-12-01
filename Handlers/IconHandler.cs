@@ -9,14 +9,8 @@ namespace Gridly.Handlers;
 public class IconHandler(
     IHttpClientServices httpClientServices,
     IMemoryCashingService memoryCache) : 
-        IRequestHandler<GetIconQuery, IResult>,
         IRequestHandler<SearchIconsQuery, IResult>
 {
-    public async Task<IResult> Handle(GetIconQuery query, CancellationToken cancellationToken)
-    {
-        return Results.Ok();
-    }
-
     public async Task<IResult> Handle(SearchIconsQuery query, CancellationToken cancellationToken)
     {
         var data = memoryCache.Get<string[]>("mat-icons");

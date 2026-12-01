@@ -1,4 +1,3 @@
-using Gridly.Dtos;
 using Gridly.Entities;
 using Gridly.Models;
 
@@ -6,6 +5,9 @@ namespace Gridly.Factories;
 
 public static class CardFactory
 {
+    public const int DefaultWidth = 250;
+    public const int DefaultHeight = 250;
+
     public static CardModel Create(CardEntity entity)
     {
         var icon = entity.IconsConnected?.Icon;
@@ -42,7 +44,7 @@ public static class CardFactory
                 },
         };
     }
-    
+
     public static CardEntity Create(CardModel card)
         => new()
         {
@@ -59,46 +61,15 @@ public static class CardFactory
                 {
                     Icon = IconFactory.Create(card.IconData)
                 },
-            Settings = new SettingsEntity
-            {
-                Height = card.Settings!.Height,
-                Width = card.Settings!.Width,
-                ImageHidden = card.Settings.ImageHidden,
-                TitleHidden = card.Settings.TitleHidden,
-            }
+            Settings = CreateSettings(card.Settings),
         };
 
-    public static CardModel Create(CardDtoModel dto)
+    public static SettingsEntity CreateSettings(SettingsModel? settings)
         => new()
         {
-            Id = dto.CardId,
-            IndexPosition = dto. IndexPosition,
-            RowColumnId = dto.RowColumnId,
-            Name = dto.CardName,
-            Url = dto.Url,
-            Type = dto.CardType,
-            IconUrl = dto.IconUrl,
-            IconData = new IconModel
-            {
-                Id = dto.IconId,
-                Name = dto.IconName,
-                Type = dto.Type,
-                Base64Data = dto.Base64Data,
-                MaterialIcon = dto.MaterialIcon
-            },
-            Settings = new SettingsModel
-            {
-                Id = dto.SettingsId,
-                CardId = dto.CardId,
-                Width = dto.Width,
-                Height = dto.Height,
-                TitleHidden = dto.TitleHidden,
-                ImageHidden = dto.ImageHidden
-            }
+            Width = settings?.Width > 0 ? settings.Width : DefaultWidth,
+            Height = settings?.Height > 0 ? settings.Height : DefaultHeight,
+            TitleHidden = settings?.TitleHidden ?? false,
+            ImageHidden = settings?.ImageHidden ?? false,
         };
-    public static IEnumerable<CardModel> CreateMany(IEnumerable<CardDtoModel> dtos) 
-        => dtos.Select(Create);
-    
-    public static IEnumerable<CardEntity> CreateMany(IEnumerable<CardModel> models) 
-        => models.Select(Create);
 }

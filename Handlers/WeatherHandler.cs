@@ -44,24 +44,24 @@ public class WeatherHandler(
         
         var rawKey = providerKeysProtectionService.Unprotect(storedKey.EncryptedKey);
         var (status, dto) = await weatherEndpoint.Get(query.Address, rawKey);
-        
-        if(dto is null) return Results.NotFound();
-        
+
         switch (status)
         {
+            case StatusCodes.Status200OK when dto is not null:
+                await localProvidersRepository.UpdateStatus(EndpointStrings.VisualCrossingProvider, nameof(ProvidersKeyStatusEnum.Valid));
+                var weather = WeatherDataFactory.Create(dto);
+                weather.FetchedAt = DateTime.UtcNow;
+                return Results.Ok(weather);
+            case StatusCodes.Status200OK:
+                return Results.NotFound();
             case StatusCodes.Status401Unauthorized:
                 await localProvidersRepository.UpdateStatus(EndpointStrings.VisualCrossingProvider, nameof(ProvidersKeyStatusEnum.Invalid));
                 return Results.Unauthorized();
             case StatusCodes.Status403Forbidden:
                 await localProvidersRepository.UpdateStatus(EndpointStrings.VisualCrossingProvider, nameof(ProvidersKeyStatusEnum.Valid));
-                return Results.Forbid();
-            case < StatusCodes.Status200OK or >= StatusCodes.Status300MultipleChoices:
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            case > 0 and (< StatusCodes.Status200OK or >= StatusCodes.Status300MultipleChoices):
                 return Results.BadRequest();
-            case StatusCodes.Status200OK:
-                await localProvidersRepository.UpdateStatus(EndpointStrings.VisualCrossingProvider, nameof(ProvidersKeyStatusEnum.Valid));
-                var weather = WeatherDataFactory.Create(dto);
-                weather.FetchedAt = DateTime.UtcNow;
-                return Results.Ok(weather);
             default:
                 return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, detail: "ProviderUnavailable");
         }
@@ -75,15 +75,12 @@ public class WeatherHandler(
 
     public async Task<IResult> Handle(SaveWeatherCommand command, CancellationToken cancellationToken)
     {
-        var weather = await weatherRepository.Get(command.Weather.Address);
-        if (weather is null)
-            weather = await weatherRepository.Insert(command.Weather);
-     
-        var weatherConnnection = (await weatherDataConnectionRepository.GetManyById(command.CardId, null)).FirstOrDefault();
+        if (command.CardId <= 0) return Results.BadRequest();
 
-        if (weatherConnnection is null || weatherConnnection.WeatherId != weather.Id)
-            await weatherDataConnectionRepository.Upsert(WeatherDataConnectionFactory.Create(command.CardId, weather.Id));
-        
-        return Results.Ok();
+        var weather = await weatherRepository.Upsert(command.Weather);
+        var connection = await weatherDataConnectionRepository.Upsert(
+            WeatherDataConnectionFactory.Create(command.CardId, weather.Id));
+
+        return connection is null ? Results.NotFound() : Results.Ok();
     }
 }

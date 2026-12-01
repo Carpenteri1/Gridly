@@ -1,4 +1,3 @@
-using System.Net;
 using Gridly.Constants;
 using Gridly.Dtos;
 using Gridly.EndPoints.Interfaces;
@@ -18,8 +17,8 @@ public class WeatherEndPoint(
             EndpointStrings.GetVisualCrossingWeatherData,
             rawKey);
 
-        if (status != 200) throw new HttpRequestException("Weather provider returned an error status code: " + status + "");
-        
+        if (status != StatusCodes.Status200OK) return (status, null);
+
         var dto = dataConverter.DeserializeJson(body);
         return (status, dto);
     }

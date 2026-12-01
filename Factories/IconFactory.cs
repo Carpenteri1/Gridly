@@ -13,15 +13,5 @@ namespace Gridly.Factories
            Base64Data = icon?.Base64Data ?? string.Empty,
            MaterialIcon = icon?.MaterialIcon ?? "box"
        };
-
-        public static IconModel Create(IconEntity entity)
-       => new IconModel
-       {
-           Id = entity.Id,
-           Name = entity.Name ?? string.Empty,
-           Type = entity.Type ?? string.Empty,
-           Base64Data = entity.Base64Data ?? string.Empty,
-           MaterialIcon = entity.MaterialIcon ?? "box"
-       };
     }
 }

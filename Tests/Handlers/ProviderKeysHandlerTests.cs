@@ -184,7 +184,7 @@ public class ProviderKeysHandlerTests
 
         var result = await handler.Handle(new GetRemoteProviderKeyStatusQuery { Provider = Provider }, CancellationToken.None);
 
-        Assert.IsType<Microsoft.AspNetCore.Http.HttpResults.ForbidHttpResult>(result);
+        ResultAssertions.AssertStatusCode(result, StatusCodes.Status403Forbidden);
         Assert.Equal(0, repository.UpdateStatusCallCount);
     }
 }
