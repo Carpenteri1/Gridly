@@ -13,6 +13,7 @@ Gridly-Client/dist
 Gridly-Client/coverage
 Gridly-Client/package-lock.json
 .vs/*
+Gridly-Client/coverage/*
 
 # Node
 Gridly-Client/node_modules
