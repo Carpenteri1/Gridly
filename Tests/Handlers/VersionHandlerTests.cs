@@ -20,14 +20,14 @@ public class VersionHandlerTests
         var payload = ResultAssertions.AssertOk<VersionModel>(result);
 
         Assert.Equal(cachedVersion.Name, payload.Name);
-        Assert.Equal(0, endPoint.GetVersionCallCount);
+        Assert.Equal(0, endPoint.GetLatestVersionCallCount);
     }
 
     [Fact]
     public async Task HandleGetVersion_WhenRemoteFetchSucceeds_StoresAndReturnsVersion()
     {
         var version = new VersionModel { Name = "2.0.0", NewRelease = true };
-        var endPoint = new FakeVersionEndPoint { GetVersionResult = (true, version) };
+        var endPoint = new FakeVersionEndPoint { GetLatestVersionResult = (true, version) };
         var cache = new FakeMemoryCashingService();
         var handler = new VersionHandler(endPoint, cache);
 
@@ -35,7 +35,7 @@ public class VersionHandlerTests
         var payload = ResultAssertions.AssertOk<VersionModel>(result);
 
         Assert.Equal(version.Name, payload.Name);
-        Assert.Equal(1, endPoint.GetVersionCallCount);
+        Assert.Equal(1, endPoint.GetLatestVersionCallCount);
         Assert.Equal(1, cache.StoreCallCount);
         Assert.Equal("version", cache.LastStoredKey);
         Assert.Same(version, cache.LastStoredValue);
@@ -44,14 +44,14 @@ public class VersionHandlerTests
     [Fact]
     public async Task HandleGetVersion_WhenRemoteFetchFails_ReturnsNotFound()
     {
-        var endPoint = new FakeVersionEndPoint { GetVersionResult = (false, null) };
+        var endPoint = new FakeVersionEndPoint { GetLatestVersionResult = (false, null) };
         var cache = new FakeMemoryCashingService();
         var handler = new VersionHandler(endPoint, cache);
 
         var result = await handler.Handle(new GetVersionQuery(), CancellationToken.None);
 
         ResultAssertions.AssertStatusCode(result, StatusCodes.Status404NotFound);
-        Assert.Equal(1, endPoint.GetVersionCallCount);
+        Assert.Equal(1, endPoint.GetLatestVersionCallCount);
         Assert.Equal(0, cache.StoreCallCount);
     }
 

@@ -8,12 +8,14 @@ public static class RateLimiterPolicySettings
     public const string VersionProviderPolicy = "version";
     public const string WeatherProviderPolicy = "weather";
     public const string RemoteKeyProviderPolicy = "remoteKeyProvider";
+    public const string ProviderKeySavePolicy = "providerKeySave";
 
     public static async Task<IServiceCollection> AddTokenBucketRateLimiter(this IServiceCollection services) {
 
         var versionRate = new VersionRateLimiterModel();
         var weatherRate = new WeatherRateLimiterModel();
         var keyProviderRate = new KeyProviderRateLimiterModel();
+        var providerKeySaveRate = new ProviderKeySaveRateLimiterModel();
 
         services.AddRateLimiter(_ => _
             .AddTokenBucketLimiter(VersionProviderPolicy, opt =>
@@ -38,6 +40,14 @@ public static class RateLimiterPolicySettings
                 opt.QueueLimit = keyProviderRate.QueueLimit;
                 opt.ReplenishmentPeriod = keyProviderRate.Window;
                 opt.TokensPerPeriod = keyProviderRate.TokensPerPeriod;
+                opt.AutoReplenishment = true;
+            })
+            .AddTokenBucketLimiter(ProviderKeySavePolicy, opt =>
+            {
+                opt.TokenLimit = providerKeySaveRate.Limit;
+                opt.QueueLimit = providerKeySaveRate.QueueLimit;
+                opt.ReplenishmentPeriod = providerKeySaveRate.Window;
+                opt.TokensPerPeriod = providerKeySaveRate.TokensPerPeriod;
                 opt.AutoReplenishment = true;
             }));
         

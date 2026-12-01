@@ -1,6 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from "@angular/common/http";
-import { IconModel } from '../../models/icon.Model';
+import { HttpClient, HttpParams } from "@angular/common/http";
 import { Observable } from 'rxjs/internal/Observable';
 import { take } from 'rxjs/internal/operators/take';
 import { urlConstants } from '../../constants/url.constants';
@@ -12,12 +11,8 @@ import { SearchIconsResultDto } from '../../dtos/searchIconsResultDto';
 export class IconEndpointService{
   private http = inject(HttpClient);
 
-
-  get(): Observable<IconModel> {
-    return this.http.get<IconModel>(urlConstants.icon.get).pipe(take(1));
-  }
-
   search(input: string): Observable<SearchIconsResultDto> {
-    return this.http.get<SearchIconsResultDto>(urlConstants.icon.search+input).pipe(take(1));
+    const params = new HttpParams().set('SearchTerm', input);
+    return this.http.get<SearchIconsResultDto>(urlConstants.icon.search, { params }).pipe(take(1));
   }
 }

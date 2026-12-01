@@ -40,6 +40,9 @@ public class GridlyDbContext(DbContextOptions<GridlyDbContext> options) : DbCont
             e.HasKey(ic => ic.Id);
             e.HasOne(ic => ic.Icon).WithMany(i => i.IconsConnected)
                 .HasForeignKey(ic => ic.IconId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(ic => ic.Card).WithOne(c => c.IconsConnected)
+                .HasForeignKey<IconsConnectedEntity>(ic => ic.CardId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<IconEntity>(e =>
@@ -64,7 +67,7 @@ public class GridlyDbContext(DbContextOptions<GridlyDbContext> options) : DbCont
             e.HasData(
                 new WidgetEntity { Id = 1, Description = "", Icon = "cloud", Label = "Weather", WidgetType = 3 },
                 new WidgetEntity { Id = 2, Description = "", Icon = "box", Label = "Custom", WidgetType = 2 },
-                new WidgetEntity { Id = 3, Description = "", Icon = "Box", Label = "Empty", WidgetType = 1 }
+                new WidgetEntity { Id = 3, Description = "", Icon = "box", Label = "Empty", WidgetType = 1 }
             );
         });
 
@@ -83,6 +86,12 @@ public class GridlyDbContext(DbContextOptions<GridlyDbContext> options) : DbCont
             e.ToTable("WeatherDataConnection");
             e.HasKey(w => w.Id);
             e.HasIndex(w => w.CardId).IsUnique();
+            e.HasOne<CardEntity>().WithMany()
+                .HasForeignKey(w => w.CardId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<WeatherDataEntity>().WithMany()
+                .HasForeignKey(w => w.WeatherId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
         
         modelBuilder.Entity<WeatherDataEntity>(e =>
@@ -90,10 +99,6 @@ public class GridlyDbContext(DbContextOptions<GridlyDbContext> options) : DbCont
             e.ToTable("WeatherData");
             e.HasKey(w => w.Id);
             e.HasIndex(w => w.Address).IsUnique();
-            e.HasData(
-                new WeatherDataEntity { Id = 1, Address = "London", Description = "Cloudy", Temp = 10, FeelsLike = 11, Humidity = 50, WindSpeed = 5, WindDir = 180, FetchedAt = DateTime.UtcNow, Timezone = "Europe/London"},
-                new WeatherDataEntity { Id = 2, Address = "Stockholm", Description = "Clear", Temp = 20, FeelsLike = 20, Humidity = 50, WindSpeed = 5, WindDir = 180, FetchedAt = DateTime.UtcNow, Timezone = "Europe/Stockholm"}
-            );
         });
 
         modelBuilder.Entity<ProviderKeyEntity>(e =>

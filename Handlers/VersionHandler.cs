@@ -18,7 +18,7 @@ public class VersionHandler(
         var cashedVersion = memoryCashingService.Get<VersionModel>("version");
         if (cashedVersion == null)
         {
-            var (success, version) = await versionEndPoint.GetVersion();
+            var (success, version) = await versionEndPoint.GetLatestVersion();
             if (success)
             {
                 memoryCashingService.Store("version", version!);

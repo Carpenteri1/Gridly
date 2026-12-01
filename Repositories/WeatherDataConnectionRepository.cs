@@ -9,8 +9,11 @@ namespace Gridly.Repositories;
 
 public class WeatherDataConnectionRepository(GridlyDbContext dbContext) : IWeatherDataConnectionRepository
 {
-    public async Task<WeatherDataConnectionDtoModel> Upsert(WeatherDataConnectionDtoModel model)
+    public async Task<WeatherDataConnectionDtoModel?> Upsert(WeatherDataConnectionDtoModel model)
     {
+        var cardExists = await dbContext.Cards.AnyAsync(c => c.Id == model.CardId);
+        if (!cardExists) return null;
+
         var entity = await dbContext.WeatherDataConnections
             .FirstOrDefaultAsync(w => w.CardId == model.CardId);
 
@@ -43,11 +46,5 @@ public class WeatherDataConnectionRepository(GridlyDbContext dbContext) : IWeath
 
         var entities = await query.ToListAsync();
         return entities.Select(WeatherDataConnectionFactory.Create);
-    }
-
-    public async Task<bool> Delete(int cardId)
-    {
-        var result = await dbContext.WeatherDataConnections.Where(w => w.CardId == cardId).ExecuteDeleteAsync();
-        return result > 0;
     }
 }

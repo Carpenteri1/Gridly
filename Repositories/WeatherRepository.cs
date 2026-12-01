@@ -38,22 +38,31 @@ public class WeatherRepository(GridlyDbContext dbContext) : IWeatherRepository
         return await query.ToListAsync();
     }
 
-    public async Task<WeatherDataModel> Insert(WeatherDataModel weather)
+    public async Task<WeatherDataModel> Upsert(WeatherDataModel weather)
     {
-        var entity = new WeatherDataEntity
+        var entity = await dbContext.WeatherData
+            .SingleOrDefaultAsync(w => w.Address == weather.Address);
+
+        if (entity is null)
         {
-            Address = weather.Address,
-            Timezone = weather.Timezone,
-            Description = weather.Description,
-            Temp = weather.Temp,
-            FeelsLike = weather.FeelsLike,
-            Humidity = weather.Humidity,
-            WindSpeed = weather.WindSpeed,
-            WindDir = weather.WindDir,
-            FetchedAt = weather.FetchedAt,
-        };
-        
-        dbContext.WeatherData.Add(entity);
+            entity = new WeatherDataEntity
+            {
+                Address = weather.Address,
+                Timezone = weather.Timezone,
+                Description = weather.Description,
+            };
+            dbContext.WeatherData.Add(entity);
+        }
+
+        entity.Timezone = weather.Timezone;
+        entity.Description = weather.Description;
+        entity.Temp = weather.Temp;
+        entity.FeelsLike = weather.FeelsLike;
+        entity.Humidity = weather.Humidity;
+        entity.WindSpeed = weather.WindSpeed;
+        entity.WindDir = weather.WindDir;
+        entity.FetchedAt = weather.FetchedAt;
+
         await dbContext.SaveChangesAsync();
         return WeatherDataFactory.Create(entity);
     }

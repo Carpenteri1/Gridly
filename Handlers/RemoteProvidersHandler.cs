@@ -46,7 +46,7 @@ public class RemoteProvidersHandler(
             case StatusCodes.Status401Unauthorized:
                 return Results.Unauthorized();
             case StatusCodes.Status403Forbidden:
-                return Results.Forbid();
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
             case < StatusCodes.Status200OK or >= StatusCodes.Status300MultipleChoices:
                 return Results.BadRequest();
         }

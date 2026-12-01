@@ -65,6 +65,14 @@ describe('WeatherProviderService', () => {
     expect(endpointMock.save).toHaveBeenCalledWith(weather,cardId);
   });
 
+  it('returns false instead of throwing when saving weather fails', async () => {
+    endpointMock.save.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 400 })));
+
+    const saved = await service.save(weather, cardId);
+
+    expect(saved).toBe(false);
+  });
+
   it('returns weather data with a 200 status on a successful getWeather call', async () => {
     endpointMock.get.mockReturnValue(of(weather));
 

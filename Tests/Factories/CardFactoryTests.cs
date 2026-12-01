@@ -1,95 +1,108 @@
-using Gridly.Dtos;
+using Gridly.Entities;
 using Gridly.Factories;
+using Gridly.Models;
 
 namespace Gridly.Tests.Factories;
 
 public class CardFactoryTests
 {
     [Fact]
-    public void Create_MapsDtoFieldsToCardModel()
+    public void Create_FromEntity_MapsCardIconAndSettings()
     {
-        var dto = new CardDtoModel
+        var entity = new CardEntity
         {
-            CardId = 12,
+            Id = 8,
             IndexPosition = 3,
             RowColumnId = 1,
-            CardName = "Docs",
-            CardType = "",
+            Name = "Docs",
             Url = "https://example.test",
+            Type = "Custom",
             IconUrl = "/icons/docs.svg",
-            IconName = "",
-            Type = "",
-            Base64Data = "",
-            MaterialIcon = ""
+            Settings = new SettingsEntity { Id = 13, CardId = 8, Width = 500, Height = 300, TitleHidden = true, ImageHidden = null },
+            IconsConnected = new IconsConnectedEntity
+            {
+                Icon = new IconEntity { Id = 21, Name = "grid", Type = "svg", Base64Data = "Zm9v", MaterialIcon = "dashboard" }
+            }
         };
 
-        var result = CardFactory.Create(dto);
+        var result = CardFactory.Create(entity);
 
-        Assert.Equal(dto.CardId, result.Id);
-        Assert.Equal(dto.IndexPosition, result.IndexPosition);
-        Assert.Equal(dto.RowColumnId, result.RowColumnId);
-        Assert.Equal(dto.CardName, result.Name);
-        Assert.Equal(dto.Url, result.Url);
-        Assert.Equal(dto.IconUrl, result.IconUrl);
-        Assert.NotNull(result.IconData);
-        Assert.NotNull(result.Settings);
-    }
-
-    [Fact]
-    public void CreateMany_PreservesOrderAndCount()
-    {
-        var dtos = new[]
-        {
-            new CardDtoModel { CardId = 1, CardName = "First", CardType = "", Url = "", IconUrl = "", IconName = "", Type = "", Base64Data = "", MaterialIcon = "" },
-            new CardDtoModel { CardId = 2, CardName = "Second", CardType = "", Url = "", IconUrl = "", IconName = "", Type = "", Base64Data = "", MaterialIcon = "" }
-        };
-
-        var result = CardFactory.CreateMany(dtos).ToArray();
-
-        Assert.Equal(2, result.Length);
-        Assert.Equal(1, result[0].Id);
-        Assert.Equal("First", result[0].Name);
-        Assert.Equal(2, result[1].Id);
-        Assert.Equal("Second", result[1].Name);
-    }
-
-    [Fact]
-    public void Create_MapsIconAndSettings()
-    {
-        var dto = new CardDtoModel
-        {
-            CardId = 8,
-            CardName = "",
-            CardType = "",
-            Url = "",
-            IconUrl = "",
-            IconId = 21,
-            IconName = "grid",
-            Type = "svg",
-            Base64Data = "Zm9v",
-            MaterialIcon = "dashboard",
-            SettingsId = 13,
-            Width = 500,
-            Height = 300,
-            TitleHidden = true,
-            ImageHidden = false
-        };
-
-        var result = CardFactory.Create(dto);
-
-        Assert.NotNull(result.IconData);
-        Assert.Equal(21, result.IconData.Id);
-        Assert.Equal("grid", result.IconData.Name);
-        Assert.Equal("svg", result.IconData.Type);
-        Assert.Equal("Zm9v", result.IconData.Base64Data);
-        Assert.Equal("dashboard", result.IconData.MaterialIcon);
+        Assert.Equal(8, result.Id);
+        Assert.Equal(3, result.IndexPosition);
+        Assert.Equal(1, result.RowColumnId);
+        Assert.Equal("Docs", result.Name);
+        Assert.Equal("https://example.test", result.Url);
+        Assert.Equal("Custom", result.Type);
+        Assert.Equal("/icons/docs.svg", result.IconUrl);
 
         Assert.NotNull(result.Settings);
         Assert.Equal(13, result.Settings.Id);
-        Assert.Equal(8, result.Settings.CardId);
         Assert.Equal(500, result.Settings.Width);
         Assert.Equal(300, result.Settings.Height);
         Assert.True(result.Settings.TitleHidden);
         Assert.False(result.Settings.ImageHidden);
+
+        Assert.NotNull(result.IconData);
+        Assert.Equal(21, result.IconData.Id);
+        Assert.Equal("grid", result.IconData.Name);
+        Assert.Equal("dashboard", result.IconData.MaterialIcon);
+    }
+
+    [Fact]
+    public void Create_FromEntity_WithoutSettingsOrIcon_LeavesThemNull()
+    {
+        var result = CardFactory.Create(new CardEntity { Id = 1 });
+
+        Assert.Null(result.Settings);
+        Assert.Null(result.IconData);
+    }
+
+    [Fact]
+    public void Create_FromModel_MapsFieldsIconAndSettings()
+    {
+        var model = new CardModel
+        {
+            Id = 4,
+            IndexPosition = 2,
+            Name = "Router",
+            Url = "http://router.local",
+            Type = "Custom",
+            IconData = new IconModel { Name = "wifi", Type = "material", Base64Data = "", MaterialIcon = "wifi" },
+            Settings = new SettingsModel { Width = 300, Height = 200, TitleHidden = true, ImageHidden = true }
+        };
+
+        var result = CardFactory.Create(model);
+
+        Assert.Equal(4, result.Id);
+        Assert.Equal("Router", result.Name);
+        Assert.Equal("http://router.local", result.Url);
+        Assert.NotNull(result.Settings);
+        Assert.Equal(300, result.Settings.Width);
+        Assert.Equal(200, result.Settings.Height);
+        Assert.True(result.Settings.TitleHidden);
+        Assert.True(result.Settings.ImageHidden);
+        Assert.Equal("wifi", result.IconsConnected?.Icon?.MaterialIcon);
+    }
+
+    [Fact]
+    public void Create_FromModel_WithoutSettingsOrIcon_UsesDefaultSizeAndNoIcon()
+    {
+        var result = CardFactory.Create(new CardModel { Name = "Bare" });
+
+        Assert.NotNull(result.Settings);
+        Assert.Equal(CardFactory.DefaultWidth, result.Settings.Width);
+        Assert.Equal(CardFactory.DefaultHeight, result.Settings.Height);
+        Assert.False(result.Settings.TitleHidden);
+        Assert.False(result.Settings.ImageHidden);
+        Assert.Null(result.IconsConnected);
+    }
+
+    [Fact]
+    public void CreateSettings_WithZeroSize_FallsBackToDefaultSize()
+    {
+        var result = CardFactory.CreateSettings(new SettingsModel { Width = 0, Height = 0 });
+
+        Assert.Equal(CardFactory.DefaultWidth, result.Width);
+        Assert.Equal(CardFactory.DefaultHeight, result.Height);
     }
 }

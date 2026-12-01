@@ -20,8 +20,6 @@ public static class ApiEndpoints
     
     private static void MapIconEndpoints(IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/icon/get", async (IMediator mediator) =>
-            await mediator.Send(new GetIconQuery()));
         app.MapGet("/api/icon/search", async ([AsParameters] SearchIconsQuery query, IMediator mediator) =>
         await mediator.Send(query));
     }
@@ -38,7 +36,7 @@ public static class ApiEndpoints
         
         app.MapPost("/api/keyProvider/save", 
             async ([FromBody] SaveProviderKeyCommand command, IMediator mediator) =>
-            await mediator.Send(command));
+            await mediator.Send(command)).RequireRateLimiting(RateLimiterPolicySettings.ProviderKeySavePolicy);
     }
     
     private static void MapRowEndpoints(IEndpointRouteBuilder app)

@@ -152,7 +152,7 @@ public class WeatherHandlerTests
     }
 
     [Fact]
-    public async Task HandleSaveWeather_WhenCardMovesToANewAddress_DeletesTheOldWeatherRowIfOrphaned()
+    public async Task HandleSaveWeather_WhenCardMovesToANewAddress_PointsTheCardAtTheNewWeatherRow()
     {
         var weatherRepository = new FakeWeatherRepository();
         var connectionRepository = new FakeWeatherDataConnectionRepository();
@@ -165,5 +165,75 @@ public class WeatherHandlerTests
 
         var updatedConnection = (await connectionRepository.GetManyById(1, null)).Single();
         Assert.NotEqual(originalWeatherId, updatedConnection.WeatherId);
+    }
+
+    [Fact]
+    public async Task HandleSaveWeather_WhenAddressIsStored_UpdatesTheStoredWeather()
+    {
+        var weatherRepository = new FakeWeatherRepository();
+        var handler = MakeHandler(weatherRepository: weatherRepository);
+        var stale = MakeWeather();
+        weatherRepository.Seed(stale);
+        var fresh = MakeWeather();
+        fresh.Id = 0;
+        fresh.Temp = -3;
+
+        await handler.Handle(new SaveWeatherCommand { Weather = fresh, CardId = 1 }, CancellationToken.None);
+
+        var stored = await weatherRepository.Get("Stockholm");
+        Assert.Equal(-3, stored!.Temp);
+        Assert.Equal(stale.Id, stored.Id);
+    }
+
+    [Fact]
+    public async Task HandleSaveWeather_WhenCardIsNotSaved_ReturnsBadRequestWithoutStoring()
+    {
+        var weatherRepository = new FakeWeatherRepository();
+        var connectionRepository = new FakeWeatherDataConnectionRepository();
+        var handler = MakeHandler(weatherRepository: weatherRepository, connectionRepository: connectionRepository);
+
+        var result = await handler.Handle(new SaveWeatherCommand { Weather = MakeWeather(), CardId = 0 }, CancellationToken.None);
+
+        ResultAssertions.AssertStatusCode(result, StatusCodes.Status400BadRequest);
+        Assert.Equal(0, weatherRepository.UpsertCallCount);
+        Assert.Equal(0, connectionRepository.UpsertCallCount);
+    }
+
+    [Fact]
+    public async Task HandleSaveWeather_WhenCardDoesNotExist_ReturnsNotFound()
+    {
+        var connectionRepository = new FakeWeatherDataConnectionRepository();
+        connectionRepository.MissingCardIds.Add(42);
+        var handler = MakeHandler(connectionRepository: connectionRepository);
+
+        var result = await handler.Handle(new SaveWeatherCommand { Weather = MakeWeather(), CardId = 42 }, CancellationToken.None);
+
+        ResultAssertions.AssertStatusCode(result, StatusCodes.Status404NotFound);
+    }
+
+    [Theory]
+    [InlineData(StatusCodes.Status403Forbidden, StatusCodes.Status403Forbidden)]
+    [InlineData(StatusCodes.Status400BadRequest, StatusCodes.Status400BadRequest)]
+    [InlineData(StatusCodes.Status500InternalServerError, StatusCodes.Status400BadRequest)]
+    [InlineData(0, StatusCodes.Status503ServiceUnavailable)]
+    public async Task HandleGetVisualCrossingData_WhenProviderFails_MapsStatusWithoutThrowing(int providerStatus, int expectedStatus)
+    {
+        var endPoint = new FakeWeatherEndPoint { Result = (providerStatus, null) };
+        var handler = MakeHandler(endPoint, providersRepository: MakeProvidersRepository());
+
+        var result = await handler.Handle(new GetVisualCrossingDataQuery { Address = "Stockholm" }, CancellationToken.None);
+
+        ResultAssertions.AssertStatusCode(result, expectedStatus);
+    }
+
+    [Fact]
+    public async Task HandleGetVisualCrossingData_WhenProviderReturnsNoBody_ReturnsNotFound()
+    {
+        var endPoint = new FakeWeatherEndPoint { Result = (StatusCodes.Status200OK, null) };
+        var handler = MakeHandler(endPoint, providersRepository: MakeProvidersRepository());
+
+        var result = await handler.Handle(new GetVisualCrossingDataQuery { Address = "Stockholm" }, CancellationToken.None);
+
+        ResultAssertions.AssertStatusCode(result, StatusCodes.Status404NotFound);
     }
 }

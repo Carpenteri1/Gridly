@@ -16,11 +16,11 @@ public class LocalProvidersHandler(ILocalProvidersRepository localProvidersRepos
         var storedKey = await localProvidersRepository.Get(query.Provider);
         if (storedKey is null) return Results.Ok(new ProviderKeyStatusModel { Exists = false, KeyStatus = ProvidersKeyStatusEnum.Unknown });
 
-        var status = storedKey.Status is nameof(ProvidersKeyStatusEnum.Valid)
-            ? ProvidersKeyStatusEnum.Valid
-            : ProvidersKeyStatusEnum.Invalid;
+        // Reading the local status must not change it; only a remote check or provider call does that.
+        var status = Enum.TryParse<ProvidersKeyStatusEnum>(storedKey.Status, out var parsed)
+            ? parsed
+            : ProvidersKeyStatusEnum.Unknown;
 
-        await localProvidersRepository.UpdateStatus(query.Provider, status.ToString());
         return Results.Ok(new ProviderKeyStatusModel { Exists = true, KeyStatus = status });
     }
 }

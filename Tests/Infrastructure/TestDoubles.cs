@@ -43,21 +43,13 @@ internal sealed class FakeMemoryCashingService : IMemoryCashingService
 
 internal sealed class FakeVersionEndPoint : IVersionEndPoint
 {
-    public int GetVersionCallCount { get; private set; }
     public int GetLatestVersionCallCount { get; private set; }
-    public (bool Success, VersionModel? Version) GetVersionResult { get; set; }
     public (bool Success, VersionModel? Version) GetLatestVersionResult { get; set; }
 
     public Task<(bool, VersionModel?)> GetLatestVersion()
     {
         GetLatestVersionCallCount++;
         return Task.FromResult((GetLatestVersionResult.Success, GetLatestVersionResult.Version));
-    }
-
-    public Task<(bool, VersionModel?)> GetVersion()
-    {
-        GetVersionCallCount++;
-        return Task.FromResult((GetVersionResult.Success, GetVersionResult.Version));
     }
 }
 
@@ -101,7 +93,7 @@ internal sealed class FakeWeatherRepository : IWeatherRepository
     private int _nextId = 1;
 
     public int UpsertCallCount { get; private set; }
-    public bool DeleteIfOrphanedResult { get; set; } = true;
+    public IEnumerable<StoredWeatherDataDto>? StoredWeatherData { get; set; } = [];
 
     public void Seed(WeatherDataModel weather)
     {
@@ -114,9 +106,9 @@ internal sealed class FakeWeatherRepository : IWeatherRepository
         Task.FromResult(_byAddress.TryGetValue(address, out var value) ? value : null);
 
     public Task<IEnumerable<StoredWeatherDataDto>?> GetStoredWeatherData() =>
-        Task.FromResult<IEnumerable<StoredWeatherDataDto>?>(Array.Empty<StoredWeatherDataDto>());
+        Task.FromResult(StoredWeatherData);
 
-    public Task<WeatherDataModel> Insert(WeatherDataModel weather)
+    public Task<WeatherDataModel> Upsert(WeatherDataModel weather)
     {
         UpsertCallCount++;
         weather.Id = _byAddress.TryGetValue(weather.Address, out var existing) ? existing.Id : _nextId++;
@@ -128,28 +120,13 @@ internal sealed class FakeWeatherRepository : IWeatherRepository
 internal sealed class FakeWeatherDataConnectionRepository : IWeatherDataConnectionRepository
 {
     private readonly List<WeatherDataConnectionDtoModel> _connections = new();
-    private readonly Dictionary<string, WeatherDataModel> _byAddress = new();
-    private readonly Dictionary<int, WeatherDataModel> _byCardId = new();
 
-    public IEnumerable<WeatherDataModel>? StoredWeatherData { get; set; }
-    public int UpdateCallCount { get; private set; }
-    public int InsertCallCount { get; private set; }
     public int UpsertCallCount { get; private set; }
-    public int DeleteCallCount { get; private set; }
-    public List<int> DeletedCardIds { get; } = new();
-    
+    public HashSet<int> MissingCardIds { get; } = new();
+
     public void Seed(int cardId, int weatherId) =>
         _connections.Add(new WeatherDataConnectionDtoModel { CardId = cardId, WeatherId = weatherId });
 
-    public Task<WeatherDataModel> Get(string address) =>
-        Task.FromResult(_byAddress.GetValueOrDefault(address)!);
-
-    public Task<WeatherDataModel> GetById(int cardId) =>
-        Task.FromResult(_byCardId.GetValueOrDefault(cardId)!);
-
-    public Task<IEnumerable<WeatherDataModel>?> GetStoredWeatherData() =>
-        Task.FromResult(StoredWeatherData);
-    
     public Task<IEnumerable<WeatherDataConnectionDtoModel>> GetManyById(int? cardId, int? weatherId)
     {
         var results = _connections.Where(c =>
@@ -158,34 +135,16 @@ internal sealed class FakeWeatherDataConnectionRepository : IWeatherDataConnecti
         return Task.FromResult<IEnumerable<WeatherDataConnectionDtoModel>>(results.ToList());
     }
 
-    public Task<bool> Update(WeatherDataModel weather)
-    {
-        UpdateCallCount++;
-        return Task.FromResult(true);
-    }
-
-    public Task<bool> Insert(WeatherDataModel weather)
-    {
-        InsertCallCount++;
-        return Task.FromResult(true);
-    }
-    
-    public Task<WeatherDataConnectionDtoModel> Upsert(WeatherDataConnectionDtoModel model)
+    public Task<WeatherDataConnectionDtoModel?> Upsert(WeatherDataConnectionDtoModel model)
     {
         UpsertCallCount++;
+        if (model.CardId is { } cardId && MissingCardIds.Contains(cardId))
+            return Task.FromResult<WeatherDataConnectionDtoModel?>(null);
+
         _connections.RemoveAll(c => c.CardId == model.CardId);
         _connections.Add(model);
-        return Task.FromResult(model);
+        return Task.FromResult<WeatherDataConnectionDtoModel?>(model);
     }
-    
-    public Task<bool> Delete(int cardId)
-    {
-        DeleteCallCount++;
-        DeletedCardIds.Add(cardId);
-        var removed = _connections.RemoveAll(c => c.CardId == cardId);
-        return Task.FromResult(removed > 0);
-    }
-    
 }
 
 internal sealed class FakeMediator : IMediator
